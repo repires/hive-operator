@@ -2,6 +2,7 @@ package liveness
 
 import (
 	"fmt"
+	"maps"
 	"sort"
 	"strings"
 	"time"
@@ -98,17 +99,19 @@ type Journal struct {
 }
 
 func (j Journal) clone() Journal {
-	out := Journal{Heals: map[string]Heal{}, Panes: map[string]PaneSeen{}, Resets: map[string]time.Time{}, HygieneAt: j.HygieneAt}
-	for k, v := range j.Heals {
-		out.Heals[k] = v
+	heals := maps.Clone(j.Heals)
+	if heals == nil {
+		heals = map[string]Heal{}
 	}
-	for k, v := range j.Panes {
-		out.Panes[k] = v
+	panes := maps.Clone(j.Panes)
+	if panes == nil {
+		panes = map[string]PaneSeen{}
 	}
-	for k, v := range j.Resets {
-		out.Resets[k] = v
+	resets := maps.Clone(j.Resets)
+	if resets == nil {
+		resets = map[string]time.Time{}
 	}
-	return out
+	return Journal{Heals: heals, Panes: panes, Resets: resets, HygieneAt: j.HygieneAt}
 }
 
 // Policy holds the watchdog knobs, defaulted to the bash values.

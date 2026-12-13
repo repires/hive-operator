@@ -275,19 +275,7 @@ func operatorJournal(ctx context.Context, cfg *rest.Config, name string) livenes
 	if json.Unmarshal(b, &lj) != nil {
 		return j
 	}
-	for _, h := range lj.Heals {
-		j.Heals[h.Agent] = liveness.Heal{Count: int(h.Count), Last: h.Last.Time}
-	}
-	for _, p := range lj.Panes {
-		j.Panes[p.Agent] = liveness.PaneSeen{Hash: p.Hash, Since: p.Since.Time}
-	}
-	for _, r := range lj.Resets {
-		j.Resets[r.Provider] = r.At.Time
-	}
-	if lj.HygieneAt != nil {
-		j.HygieneAt = lj.HygieneAt.Time
-	}
-	return j
+	return liveness.JournalFromStatus(&lj)
 }
 
 func unstructuredField(obj map[string]any, path ...string) (any, bool, error) {
