@@ -269,16 +269,17 @@ func quoteAll(ss []string) string {
 // carries the same text.
 const spokeScript = `
 H="$1"; TA="$2"; SA="$3"; PA="$4"; DIRS="$5"
+rf() { [ -f "$1" ]; }
 rewrite() {
-  [ ! -L "$1" ] && tmp=$(mktemp) || return 1
+  [ ! -L "$1" ] && [ -f "$1" ] && tmp=$(mktemp) || return 1
   if { [ "$(stat -c %d:%i -- "$1")" = "$(stat -L -c %d:%i /proc/self/fd/3)" ] \
-       && jq "$2" <&3 > "$tmp" && chmod "$(stat -L -c %a /proc/self/fd/3)" "$tmp" \
+       && [ -f /proc/self/fd/3 ] && timeout 20 jq "$2" <&3 > "$tmp" && chmod "$(stat -L -c %a /proc/self/fd/3)" "$tmp" \
        && chown -h "$(stat -L -c %u:%g /proc/self/fd/3)" "$tmp"; } 3<"$1" && mv -fT "$tmp" "$1"; then return 0; fi
   rm -f "$tmp"; return 1
 }
-t=$(jq -r "if ((.claudeAiOauth.accessToken // \"\") == \"\") then \"EMPTY\" else \"ok\" end" "$H/.claude/.credentials.json" 2>/dev/null)
+t=$(rf "$H/.claude/.credentials.json" && timeout 20 jq -r "if ((.claudeAiOauth.accessToken // \"\") == \"\") then \"EMPTY\" else \"ok\" end" "$H/.claude/.credentials.json" 2>/dev/null)
 echo "token ${t:-unreadable}"
-th=$(jq -r ".theme // \"null\"" "$H/.claude.json" 2>/dev/null)
+th=$(rf "$H/.claude.json" && timeout 20 jq -r ".theme // \"null\"" "$H/.claude.json" 2>/dev/null)
 if [ "${th:-null}" = null ]; then
   if [ "$TA" = reconcile ]; then
     f="$H/.claude.json"
@@ -292,7 +293,7 @@ if [ "${th:-null}" = null ]; then
   else echo "theme unset"; fi
 fi
 sf="$H/.gemini/antigravity-cli/settings.json"
-if [ -f "$sf" ] && [ "$(jq -r ".statusLine.command // empty" "$sf" 2>/dev/null)" = "/status" ]; then
+if [ -f "$sf" ] && [ "$(timeout 20 jq -r ".statusLine.command // empty" "$sf" 2>/dev/null)" = "/status" ]; then
   if [ "$SA" = reconcile ]; then
     rewrite "$sf" "del(.statusLine)" && echo "statusline repaired" || echo "statusline repair-failed"
   else echo "statusline broken"; fi
