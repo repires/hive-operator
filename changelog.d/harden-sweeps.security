@@ -1,0 +1,1 @@
+Shared-auth file reads are now bounded, and the permission hygiene sweeps of the muse and codex homes cover the top level only. Rebuild and roll out the operator image.

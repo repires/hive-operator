@@ -78,7 +78,8 @@ func symlinkTree(t *testing.T) (root, victim, victimDir string) {
 	muse := filepath.Join(root, ".config", "muse")
 	wr(filepath.Join(muse, "trust.json"))
 	ln(victim, filepath.Join(muse, "evil.json"))
-	wr(filepath.Join(root, ".codex-guide", "sub", "state.sqlite"))
+	wr(filepath.Join(root, ".codex-guide", "state.sqlite"))
+	wr(filepath.Join(root, ".codex-guide", "sub", "nested.sqlite"))
 	ln(victim, filepath.Join(root, ".codex-guide", "sub", "evil"))
 	ln(victimDir, filepath.Join(root, ".codex-evil"))
 	return root, victim, victimDir
@@ -104,8 +105,8 @@ func TestRootRepairsDoNotFollowSymlinks(t *testing.T) {
 				filepath.Join(root, ".config", "muse", "trust.json"),
 			}
 			if name == "hygiene" {
-				want = append(want, filepath.Join(root, ".codex-guide", "sub", "state.sqlite"))
-				for _, d := range []string{g, filepath.Join(g, "cache"), filepath.Join(root, ".codex-guide", "sub")} {
+				want = append(want, filepath.Join(root, ".codex-guide", "state.sqlite"))
+				for _, d := range []string{g, filepath.Join(g, "cache"), filepath.Join(root, ".codex-guide")} {
 					fi, err := os.Lstat(d)
 					if err != nil {
 						t.Fatal(err)
@@ -113,6 +114,12 @@ func TestRootRepairsDoNotFollowSymlinks(t *testing.T) {
 					if fi.Mode().Perm() != 0o770 || fi.Mode()&os.ModeSetgid == 0 {
 						t.Errorf("%s not repaired: mode %v, want 2770", d, fi.Mode())
 					}
+				}
+			}
+			if name == "hygiene" {
+				// Not swept: files below the top level of a codex home.
+				if m := mode(t, filepath.Join(root, ".codex-guide", "sub", "nested.sqlite")); m != 0o600 {
+					t.Errorf("hygiene swept below the top level: nested.sqlite is now %o", m)
 				}
 			}
 			for _, p := range want {
