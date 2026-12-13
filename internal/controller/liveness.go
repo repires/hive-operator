@@ -112,13 +112,14 @@ fixperms dev node /data/home/.config/muse - 660 top json`
 
 // livenessHygiene is gemini_hygiene: agy's top-level settings/onboarding and
 // cache (a recursive sweep of antigravity-cli blew a 90 s exec), muse's
-// shared trust store, and the per-agent codex sqlite homes. Directories
-// 2770 (setgid keeps the node group), files 660.
+// shared trust store, and the per-agent codex sqlite homes. Top level only:
+// a directory moved in below these homes is not swept. Directories 2770
+// (setgid keeps the node group), files 660.
 const livenessHygiene = rootFixPerms + `fixperms dev node /data/home/.gemini/antigravity-cli 2770 660 top json
 fixperms dev node /data/home/.gemini/antigravity-cli/cache 2770 660 top all
 for d in /data/home/.config/muse /data/home/.codex-*; do
   [ -d "$d" ] || continue
-  fixperms dev node "$d" 2770 660 tree all
+  fixperms dev node "$d" 2770 660 top all
 done
 true`
 
